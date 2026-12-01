@@ -13,7 +13,7 @@ streamlit run app.py                                     # run the prototype
 |---|---|
 | `simulate_data.py` | Synthetic data for the three roles (26 processes, 220 employees, Dec 2025 – Nov 2026) |
 | `data_layer.py` | Loading + the two core metrics (`waste_breakdown`, `process_opportunity`). Screens import from here |
-| `static/logo.png` | Logo shown in the top bar (cropped from `static/tokenwize_logo_negative.png`) |
+| `static/logo.png`, `static/favicon.png` | Top-bar logo (embedded in the page) and browser-tab icon, cropped from `static/tokenwize_logo_negative.png` |
 | `theme.py` | Design tokens, CSS, Plotly template, components (`topbar`, `section`, `kpi_row`, `insight`) |
 | `app.py` | Entrypoint / router (theme + navigation) |
 | `views/overview.py` | Screen 1: Executive overview (cost & optimisation, adoption opportunities) |

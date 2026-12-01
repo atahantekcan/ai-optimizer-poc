@@ -18,7 +18,9 @@ Usage in a page:
     ct.kpi_row([ct.Kpi("Spend", "$12K", "+4%", bad_if_up=True), ...])
 """
 
+import base64
 from dataclasses import dataclass
+from pathlib import Path
 
 import plotly.graph_objects as go
 import plotly.io as pio
@@ -203,9 +205,17 @@ p, li, label, .stMarkdown {{ font-size: .9375rem; line-height: 1.5; }}
 """
 
 
-def setup(page_title: str, icon: str = "●"):
+STATIC = Path(__file__).parent / "static"
+
+
+def _logo_src() -> str:
+    """Logo embedded as a data URI, so it shows without relying on static file serving."""
+    return "data:image/png;base64," + base64.b64encode((STATIC / "logo.png").read_bytes()).decode()
+
+
+def setup(page_title: str, icon=None):
     """Page config + global CSS. Call once, first thing in the entrypoint."""
-    st.set_page_config(page_title=page_title, page_icon=icon, layout="wide", initial_sidebar_state="expanded")
+    st.set_page_config(page_title=page_title, page_icon=icon or str(STATIC / "favicon.png"), layout="wide", initial_sidebar_state="expanded")
     inject_css()
 
 
@@ -226,7 +236,7 @@ def footnote():
 # ----------------------------------------------------------------------------
 def topbar(product: str = "AI Cost & Adoption Intelligence", tag: str = "POC · simulated data"):
     st.markdown(
-        f'<div class="cel-topbar"><img class="logo" src="app/static/logo.png" alt="logo">'
+        f'<div class="cel-topbar"><img class="logo" src="{_logo_src()}" alt="tokenwize">'
         f'<span class="sep"></span><span class="product">{product}</span><span class="tag">{tag}</span></div>',
         unsafe_allow_html=True,
     )
