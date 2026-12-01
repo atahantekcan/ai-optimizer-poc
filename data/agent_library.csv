@@ -1,0 +1,27 @@
+template_id,process_id,process_name,role,recommended_tier,token_efficiency,requires_tech_skill
+TPL-001,SAL-01,Account research brief,Sales,2,0.74,False
+TPL-002,SAL-02,Outbound email sequence,Sales,1,0.63,False
+TPL-003,SAL-03,Discovery call prep,Sales,1,0.56,False
+TPL-004,SAL-04,Call summary & CRM update,Sales,1,0.55,False
+TPL-005,SAL-05,RFP questionnaire response,Sales,3,0.79,False
+TPL-006,SAL-06,Proposal drafting,Sales,3,0.82,False
+TPL-007,SAL-07,Pricing approval summary,Sales,2,0.73,False
+TPL-008,SAL-08,Pipeline forecast commentary,Sales,2,0.77,False
+TPL-009,VAL-01,Value hypothesis builder,Value Engineering,2,0.71,False
+TPL-010,VAL-02,Process benchmark analysis,Value Engineering,3,0.83,False
+TPL-011,VAL-03,Business case model,Value Engineering,3,0.79,False
+TPL-012,VAL-04,Executive summary deck,Value Engineering,2,0.55,False
+TPL-013,VAL-05,Demo script tailoring,Value Engineering,2,0.81,False
+TPL-014,VAL-06,Value workshop prep,Value Engineering,2,0.56,False
+TPL-015,VAL-07,Proof-of-value readout,Value Engineering,3,0.77,False
+TPL-016,VAL-08,Value realization report,Value Engineering,2,0.6,False
+TPL-017,VAL-09,Renewal & expansion brief,Value Engineering,2,0.81,False
+TPL-018,DEP-01,Requirements workshop notes,Deployment Engineering,1,0.71,False
+TPL-019,DEP-02,Scoping & effort estimate,Deployment Engineering,2,0.64,False
+TPL-020,DEP-03,Data model mapping,Deployment Engineering,3,0.68,True
+TPL-021,DEP-04,Extraction & transformation code,Deployment Engineering,3,0.56,True
+TPL-022,DEP-05,Data pipeline debugging,Deployment Engineering,3,0.59,True
+TPL-023,DEP-06,Test case generation,Deployment Engineering,2,0.75,False
+TPL-024,DEP-07,Solution documentation,Deployment Engineering,1,0.74,False
+TPL-025,DEP-08,Go-live checklist & runbook,Deployment Engineering,1,0.73,False
+TPL-026,DEP-09,Adoption enablement materials,Deployment Engineering,2,0.67,False

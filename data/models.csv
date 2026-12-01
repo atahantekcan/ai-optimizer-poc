@@ -1,0 +1,4 @@
+tier,model_name,price_in_per_m,price_out_per_m,cached_input_discount,base_latency_s
+1,Light,0.25,1.25,0.9,1.5
+2,Standard,3.0,15.0,0.9,4.0
+3,Frontier,15.0,75.0,0.9,9.0

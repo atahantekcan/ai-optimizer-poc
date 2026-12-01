@@ -1,0 +1,27 @@
+process_id,process_name,role,journey_stage,required_tier,mean_input_tokens,mean_output_tokens,weight,manual_minutes,agent_suitability,agent_time_saving,chat_time_saving,agent_propensity,runaway_mult,customer_facing
+SAL-01,Account research brief,Sales,Prospecting,2,1800,700,0.16,45,0.85,0.75,0.45,0.22,1.0,True
+SAL-02,Outbound email sequence,Sales,Prospecting,1,300,350,0.2,20,0.8,0.7,0.5,0.08,1.0,True
+SAL-03,Discovery call prep,Sales,Discovery,1,1500,500,0.12,30,0.7,0.6,0.4,0.1,1.0,True
+SAL-04,Call summary & CRM update,Sales,Discovery,1,2500,300,0.22,15,0.95,0.85,0.55,0.04,1.0,True
+SAL-05,RFP questionnaire response,Sales,Proposal,3,5000,1500,0.05,180,0.8,0.7,0.35,0.12,1.0,True
+SAL-06,Proposal drafting,Sales,Proposal,3,1500,1200,0.06,120,0.6,0.55,0.4,0.1,1.0,True
+SAL-07,Pricing approval summary,Sales,Proposal,2,1200,400,0.04,25,0.7,0.6,0.3,0.06,1.0,True
+SAL-08,Pipeline forecast commentary,Sales,Pipeline management,2,2000,600,0.08,40,0.75,0.7,0.4,0.07,1.0,False
+VAL-01,Value hypothesis builder,Value Engineering,Value discovery,2,2500,900,0.14,90,0.75,0.65,0.4,0.25,1.0,True
+VAL-02,Process benchmark analysis,Value Engineering,Value discovery,3,4000,1000,0.12,150,0.85,0.8,0.4,0.45,1.0,True
+VAL-03,Business case model,Value Engineering,Business case,3,3000,1200,0.12,240,0.7,0.6,0.35,0.2,1.0,True
+VAL-04,Executive summary deck,Value Engineering,Business case,2,2000,1000,0.12,120,0.65,0.55,0.4,0.1,1.0,True
+VAL-05,Demo script tailoring,Value Engineering,Demos & workshops,2,1500,800,0.12,60,0.7,0.6,0.4,0.08,1.0,True
+VAL-06,Value workshop prep,Value Engineering,Demos & workshops,2,2200,900,0.1,120,0.75,0.65,0.35,0.06,1.0,True
+VAL-07,Proof-of-value readout,Value Engineering,Value realization,3,5000,1500,0.08,180,0.8,0.7,0.3,0.15,1.0,True
+VAL-08,Value realization report,Value Engineering,Value realization,2,3500,900,0.1,90,0.9,0.85,0.4,0.05,1.0,True
+VAL-09,Renewal & expansion brief,Value Engineering,Value realization,2,2500,700,0.1,60,0.85,0.75,0.4,0.04,1.0,True
+DEP-01,Requirements workshop notes,Deployment Engineering,Discover,1,3500,600,0.1,45,0.85,0.8,0.5,0.15,1.0,True
+DEP-02,Scoping & effort estimate,Deployment Engineering,Discover,2,2000,800,0.06,90,0.6,0.5,0.35,0.08,1.0,True
+DEP-03,Data model mapping,Deployment Engineering,Build,3,4500,1200,0.12,180,0.75,0.65,0.3,0.35,2.5,True
+DEP-04,Extraction & transformation code,Deployment Engineering,Build,3,1200,900,0.2,120,0.8,0.7,0.45,0.55,1.5,True
+DEP-05,Data pipeline debugging,Deployment Engineering,Build,3,3500,800,0.14,90,0.8,0.7,0.4,0.5,3.0,True
+DEP-06,Test case generation,Deployment Engineering,Test & go-live,2,1500,900,0.08,60,0.85,0.8,0.45,0.12,1.0,True
+DEP-07,Solution documentation,Deployment Engineering,Test & go-live,1,2500,1000,0.1,75,0.9,0.85,0.55,0.1,1.0,True
+DEP-08,Go-live checklist & runbook,Deployment Engineering,Test & go-live,1,1200,600,0.05,40,0.8,0.75,0.5,0.06,1.0,True
+DEP-09,Adoption enablement materials,Deployment Engineering,Adopt & support,2,1500,1200,0.08,90,0.85,0.8,0.5,0.05,1.0,True

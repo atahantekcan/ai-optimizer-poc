@@ -1,0 +1,19 @@
+team_id,role,program,region,headcount
+GAL-AMER-1,Deployment Engineering,Galaxy,Americas,11
+GAL-AMER-2,Deployment Engineering,Galaxy,Americas,14
+GAL-APAC-1,Deployment Engineering,Galaxy,APAC,7
+GAL-APAC-2,Deployment Engineering,Galaxy,APAC,5
+GAL-EMEA-1,Deployment Engineering,Galaxy,EMEA,18
+GAL-EMEA-2,Deployment Engineering,Galaxy,EMEA,22
+LUN-AMER-1,Sales,Lunar,Americas,21
+LUN-AMER-2,Sales,Lunar,Americas,15
+LUN-APAC-1,Sales,Lunar,APAC,6
+LUN-APAC-2,Sales,Lunar,APAC,8
+LUN-EMEA-1,Sales,Lunar,EMEA,21
+LUN-EMEA-2,Sales,Lunar,EMEA,17
+ORB-AMER-1,Value Engineering,Orbit,Americas,12
+ORB-AMER-2,Value Engineering,Orbit,Americas,9
+ORB-APAC-1,Value Engineering,Orbit,APAC,8
+ORB-APAC-2,Value Engineering,Orbit,APAC,4
+ORB-EMEA-1,Value Engineering,Orbit,EMEA,7
+ORB-EMEA-2,Value Engineering,Orbit,EMEA,15

@@ -1,0 +1,26 @@
+# Theme tokens: see theme.py
+[theme]
+base = "light"
+primaryColor = "#4D4D4D"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F5F5F5"
+textColor = "#000000"
+font = "Poppins"
+fontFaces = [
+  { family = "Poppins", url = "app/static/fonts/Poppins-300.woff2", weight = 300 },
+  { family = "Poppins", url = "app/static/fonts/Poppins-400.woff2", weight = 400 },
+  { family = "Poppins", url = "app/static/fonts/Poppins-500.woff2", weight = 500 },
+  { family = "Poppins", url = "app/static/fonts/Poppins-600.woff2", weight = 600 },
+]
+baseRadius = "4px"
+borderColor = "#E5E5E5"
+
+[server]
+headless = true
+enableStaticServing = true
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

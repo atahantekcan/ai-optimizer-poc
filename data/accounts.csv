@@ -1,0 +1,91 @@
+account_id,industry,region,journey_stage,arr_potential_usd
+ACC-001,Logistics,EMEA,Live,276000
+ACC-002,Banking & Insurance,APAC,Evaluation,384000
+ACC-003,Retail & CPG,Americas,Live,533000
+ACC-004,Automotive,Americas,Implementation,509000
+ACC-005,Retail & CPG,EMEA,Prospect,210000
+ACC-006,Retail & CPG,Americas,Live,479000
+ACC-007,Banking & Insurance,Americas,Live,527000
+ACC-008,Retail & CPG,APAC,Live,2621000
+ACC-009,Banking & Insurance,Americas,Prospect,1674000
+ACC-010,Life Sciences,Americas,Evaluation,247000
+ACC-011,Automotive,EMEA,Evaluation,367000
+ACC-012,Automotive,EMEA,Live,161000
+ACC-013,Energy & Utilities,Americas,Implementation,297000
+ACC-014,Life Sciences,EMEA,Live,561000
+ACC-015,Logistics,EMEA,Evaluation,1046000
+ACC-016,Manufacturing,APAC,Prospect,270000
+ACC-017,Life Sciences,APAC,Implementation,284000
+ACC-018,Manufacturing,EMEA,Prospect,100000
+ACC-019,Life Sciences,Americas,Live,401000
+ACC-020,Logistics,EMEA,Implementation,213000
+ACC-021,Life Sciences,Americas,Live,310000
+ACC-022,Logistics,EMEA,Evaluation,243000
+ACC-023,Retail & CPG,Americas,Live,421000
+ACC-024,Automotive,Americas,Live,131000
+ACC-025,Retail & CPG,Americas,Live,161000
+ACC-026,Life Sciences,EMEA,Prospect,1997000
+ACC-027,Telecom & Media,APAC,Evaluation,182000
+ACC-028,Logistics,EMEA,Prospect,208000
+ACC-029,Life Sciences,EMEA,Prospect,1627000
+ACC-030,Telecom & Media,Americas,Implementation,3438000
+ACC-031,Life Sciences,EMEA,Live,198000
+ACC-032,Automotive,APAC,Live,347000
+ACC-033,Telecom & Media,APAC,Evaluation,571000
+ACC-034,Retail & CPG,EMEA,Evaluation,1509000
+ACC-035,Automotive,APAC,Evaluation,225000
+ACC-036,Life Sciences,EMEA,Prospect,379000
+ACC-037,Manufacturing,Americas,Prospect,775000
+ACC-038,Manufacturing,EMEA,Evaluation,610000
+ACC-039,Retail & CPG,APAC,Prospect,345000
+ACC-040,Logistics,EMEA,Implementation,409000
+ACC-041,Banking & Insurance,EMEA,Evaluation,171000
+ACC-042,Retail & CPG,EMEA,Live,380000
+ACC-043,Automotive,APAC,Live,373000
+ACC-044,Banking & Insurance,APAC,Evaluation,529000
+ACC-045,Automotive,Americas,Live,305000
+ACC-046,Life Sciences,APAC,Live,625000
+ACC-047,Telecom & Media,APAC,Evaluation,914000
+ACC-048,Energy & Utilities,Americas,Prospect,501000
+ACC-049,Energy & Utilities,EMEA,Implementation,575000
+ACC-050,Banking & Insurance,Americas,Prospect,467000
+ACC-051,Retail & CPG,Americas,Prospect,450000
+ACC-052,Telecom & Media,EMEA,Prospect,271000
+ACC-053,Manufacturing,EMEA,Live,561000
+ACC-054,Telecom & Media,Americas,Implementation,420000
+ACC-055,Retail & CPG,EMEA,Live,1947000
+ACC-056,Automotive,APAC,Live,1353000
+ACC-057,Automotive,EMEA,Evaluation,589000
+ACC-058,Retail & CPG,EMEA,Implementation,263000
+ACC-059,Life Sciences,APAC,Prospect,206000
+ACC-060,Automotive,EMEA,Prospect,1035000
+ACC-061,Banking & Insurance,EMEA,Implementation,540000
+ACC-062,Energy & Utilities,Americas,Evaluation,629000
+ACC-063,Manufacturing,APAC,Implementation,132000
+ACC-064,Automotive,EMEA,Live,861000
+ACC-065,Automotive,EMEA,Implementation,618000
+ACC-066,Manufacturing,Americas,Implementation,206000
+ACC-067,Telecom & Media,APAC,Implementation,323000
+ACC-068,Retail & CPG,Americas,Evaluation,541000
+ACC-069,Telecom & Media,EMEA,Prospect,466000
+ACC-070,Manufacturing,EMEA,Evaluation,366000
+ACC-071,Banking & Insurance,EMEA,Prospect,418000
+ACC-072,Retail & CPG,EMEA,Evaluation,377000
+ACC-073,Banking & Insurance,Americas,Live,500000
+ACC-074,Life Sciences,EMEA,Prospect,1260000
+ACC-075,Automotive,Americas,Prospect,74000
+ACC-076,Banking & Insurance,Americas,Prospect,381000
+ACC-077,Automotive,Americas,Prospect,509000
+ACC-078,Manufacturing,EMEA,Implementation,553000
+ACC-079,Banking & Insurance,APAC,Implementation,346000
+ACC-080,Energy & Utilities,Americas,Live,131000
+ACC-081,Telecom & Media,Americas,Implementation,566000
+ACC-082,Banking & Insurance,EMEA,Evaluation,1507000
+ACC-083,Life Sciences,EMEA,Live,153000
+ACC-084,Logistics,APAC,Prospect,823000
+ACC-085,Logistics,EMEA,Prospect,357000
+ACC-086,Energy & Utilities,EMEA,Prospect,431000
+ACC-087,Retail & CPG,Americas,Live,215000
+ACC-088,Life Sciences,Americas,Evaluation,356000
+ACC-089,Energy & Utilities,APAC,Prospect,1117000
+ACC-090,Energy & Utilities,EMEA,Implementation,676000
