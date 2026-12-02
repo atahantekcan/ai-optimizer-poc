@@ -302,14 +302,13 @@ st.dataframe(
 # ----------------------------------------------------------------------------
 # 04 · Waste risk next month
 # ----------------------------------------------------------------------------
-ct.section("04", "Waste risk next month", "Who is likely to have high avoidable spend next month?")
+ct.section("04", "Waste risk next month")
+st.markdown('<div class="cel-block-sub" style="margin-top:-.5rem">Who is likely to have high avoidable spend next month?</div>', unsafe_allow_html=True)
 wr = waste_risk()
 risk = wr.scores[(wr.scores["role"] == role) & wr.scores["region"].isin(regions)].sort_values("risk", ascending=False)
-ck, _ = st.columns([1, 3])
-with ck:
-    ct.kpi_row([ct.Kpi("High risk next month", f"{int(risk['high_risk'].sum())}",
-                       f"{pct(risk['high_risk'].mean() if len(risk) else 0)} of {len(risk)} employees",
-                       delta_kind="bad" if risk["high_risk"].sum() else "neutral", tone="dark")])
+ct.kpi_row([ct.Kpi("High risk next month", f"{int(risk['high_risk'].sum())}",
+                   f"{pct(risk['high_risk'].mean() if len(risk) else 0)} of {len(risk)} employees",
+                   delta_kind="bad" if risk["high_risk"].sum() else "neutral", tone="dark")])
 
 c1, c2 = st.columns([3, 2], gap="large")
 with c1:

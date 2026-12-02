@@ -65,6 +65,7 @@ from data_layer import load
 from segments import SEGMENTS, employee_segments
 
 SEED = 0
+MODEL_VERSION = "2026-12-3m"    # part of the cache key: bump when a model or its result type changes
 TRAIN_TARGETS = ("2026-01", "2026-08")      # inclusive, target month t+1
 TEST_TARGETS = ("2026-09", "2026-11")
 FORECAST_TARGET = "2026-12"
@@ -261,7 +262,7 @@ def _forecast() -> Forecast:
 
 
 @st.cache_data(show_spinner="Training spend forecast…")
-def spend_forecast() -> Forecast:
+def spend_forecast(version: str = MODEL_VERSION) -> Forecast:
     return _forecast()
 
 
@@ -396,6 +397,6 @@ def _waste_risk() -> WasteRisk:
 
 
 @st.cache_data(show_spinner="Training waste-risk model…")
-def waste_risk() -> WasteRisk:
+def waste_risk(version: str = MODEL_VERSION) -> WasteRisk:
     return _waste_risk()
 
