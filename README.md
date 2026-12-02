@@ -63,15 +63,16 @@ Share of an employee's work done with agents: **<20% not adopted**, **20–40% d
 ## Predictive models
 `predictive.py` (models, metrics, predictions; screens only call `spend_forecast()` / `waste_risk()` and draw). Both train on an employee-month panel rebuilt from `usage_events` (features of month *t*, target in *t+1*). **Splits are by time:** target months 2026-01 to 2026-08 train, 2026-09 to 2026-11 test; the final model is refitted on all months and predicts 2026-12. Thresholds, scalers and cutoffs are fitted on training data only. No plain time trend (spend ramps up until Jun, then is flat).
 
-**1. Spend forecast vs budget** (Executive overview, section 04; the toggle hides all predictions and error cards)
-- Target: employee token spend in *t+1*, summed to team level. Features: log spend in *t* and *t−1*, requests, active days, share of agent runs / frontier model / library templates, success rate, avg retries, months since adoption date, after-library-launch flag, seniority, tech savviness, tenure, AI training, weekly hours, team.
-- Models: ridge vs gradient boosting (Huber loss), both on the log change in spend; the lower test MAE wins (gradient boosting). The band is the 10th–90th percentile of test residuals. First active months are kept as targets (dropping them made the test error worse).
-- Metrics, team-month level, test months (model vs naive "next month = this month"): MAE $269 vs $309, MAPE 28.3% vs 34.2%, R² 0.86 vs 0.85, budget calls correct 59% vs 56%.
+**1. Spend forecast vs budget** (Executive overview, section 04; the toggle hides all predictions and the error cards)
+- Target: employee token spend 1, 2 and 3 months after the feature month (one model per horizon), summed to team level. Forecast months: 2026-12, 2027-01, 2027-02, from the 2026-11 features; the November budget is carried forward. Features: log spend in *t* and *t−1*, requests, active days, share of agent runs / frontier model / library templates, success rate, avg retries, months since adoption date, after-library-launch flag, seniority, tech savviness, tenure, AI training, weekly hours, team.
+- Models: ridge vs gradient boosting (Huber loss), both on the log change in spend; the lower pooled test MAE wins (gradient boosting). Test months are the target months 2026-09 to 2026-11, for every horizon.
+- The chart sums the team forecasts to department x region (9 lines); the band is the 10th–90th percentile of the test errors of those groups, per horizon. The table below it stays at team level.
+- Dashboard cards: MAPE 30.3% and bias −1.0% (test months, all horizons pooled; MAPE by horizon 28% / 24% / 38%). Bias > 0 means the forecast is too high.
 
 **2. Waste risk next month** (Team detail, section 04; follows team and region filters)
 - Label: avoidable-spend share in *t+1* (oversized excess + runaway cost + retried attempts, over spend) in the top quartile; cutoff (0.53) from training months. `required_tier`/`model_tier` and `churned_next_2m` are not used.
 - Features: same behaviour and profile fields, current / previous / to-date avoidable share and the `segments.py` segment. Behaviour features are standardised within each month (a pooled logistic model broke after the library launch).
 - Models: logistic regression (balanced, scaled) vs random forest (balanced); highest test AUC wins (random forest). Threshold maximises F1 on training data (out-of-bag).
-- Test scores vs naive "stays in the top quartile": ROC AUC 0.68 vs 0.58, precision 0.37 vs 0.24, recall 0.48 vs 0.24, F1 0.42 vs 0.24.
+- Test scores vs naive "stays in the top quartile": ROC AUC 0.68 vs 0.58, precision 0.37 vs 0.24, recall 0.48 vs 0.24, F1 0.42 vs 0.24 (computed in `predictive.py`; the screen shows only the high-risk card, the top 15 and the drivers).
 
-**Ask the data** has a `predictions` tool (Dec spend forecast per team, waste-risk watch list) and both metrics in its glossary.
+**Ask the data** has a `predictions` tool (3-month spend forecast per team, waste-risk watch list) and both metrics in its glossary.

@@ -11,9 +11,12 @@ Anything learned from data (scalers, medians, the top-quartile cutoff, the decis
 training part only.
 
 --------------------------------------------------------------------------------------------------------------
-1. Regression: spend forecast vs budget
+1. Regression: spend forecast vs budget (next 3 months)
 --------------------------------------------------------------------------------------------------------------
-Target      employee token spend (cost_usd) in month t+1; employee predictions are summed to team level.
+Target      employee token spend (cost_usd) h = 1, 2, 3 months after t (one model per horizon, direct forecasting,
+            no recursion); employee predictions are summed to team level and, for the dashboard, to department x region.
+            Forecast months: 2026-12, 2027-01, 2027-02, from the 2026-11 features. Budgets are flat per team, so the
+            November budget is carried forward.
 Features    (month t and earlier) log spend in t and t-1, requests, active days, share of agent runs, share of
             frontier-model requests, share of library-template requests, success rate, avg retries, months since the
             employee's adoption date, "after shared-library launch" flag (target month >= 2026-07), plus seniority,
@@ -24,10 +27,10 @@ Models      Ridge vs GradientBoostingRegressor (Huber loss, robust to runaway-ag
             change log1p(spend_t+1) - log1p(spend_t) and are back-transformed with a smearing factor fitted on the
             training residuals. The model with the lower team-level test MAE is kept
             (the choice is recorded in `Forecast.model_name`; with the shipped data see README for the scores).
-Baseline    naive "next month = this month", per employee.
+Baseline    naive "same as this month" (README lists the scores). Dashboard error cards: MAPE and bias only.
 Ramp-up     an employee's first active month as a target is kept: dropping those rows was tried and made the test
             scores worse (MAE 278 vs 269), and they are needed to forecast new adopters.
-Interval    10th-90th percentile of test-set residuals at team level (relative to the forecast), applied to Dec.
+Interval    10th-90th percentile of relative test errors per horizon, at the level drawn (department x region).
 
 --------------------------------------------------------------------------------------------------------------
 2. Classification: who is likely to waste spend next month
@@ -161,15 +164,24 @@ def _split(p: pd.DataFrame):
 # ----------------------------------------------------------------------------
 # 1. Regression
 # ----------------------------------------------------------------------------
+HORIZONS = (1, 2, 3)                        # months ahead
+LAST_MONTH = "2026-11"                      # last month with data: forecasts start from its features
+
+
+def _add_months(m: str, h: int) -> str:
+    return str(pd.Period(m, "M") + h)
+
+
+FORECAST_MONTHS = [_add_months(LAST_MONTH, h) for h in HORIZONS]      # 2026-12 .. 2027-02
+
+
 @dataclass
 class Forecast:
     model_name: str
-    candidates: dict                 # name -> team-level test MAE
-    metrics: dict                    # MAE, MAPE, R2, overrun_correct (+ naive_*)
-    team_months: pd.DataFrame        # team_id, month, actual, predicted, naive, lo, hi, budget  (train + test months)
-    december: pd.DataFrame           # team_id, forecast, lo, hi, budget, vs_budget
-    interval: tuple                  # (p10, p90) relative residual
-    coefs: pd.Series = field(default=None)
+    candidates: dict                 # name -> pooled team-level test MAE
+    metrics: dict                    # MAPE, bias over the test months (all horizons pooled, team-month level)
+    test: pd.DataFrame               # team_id, month, horizon, actual, predicted, budget_usd  (test target months)
+    future: pd.DataFrame             # team_id, month, horizon, forecast, budget, vs_budget, over_budget
 
 
 def _reg_features(p: pd.DataFrame) -> list[str]:
@@ -191,66 +203,90 @@ def _predict_reg(model, smear, X) -> np.ndarray:
     return np.clip(np.expm1(model.predict(X) + X["log_spend"].values) * smear, 0, None)
 
 
-def _team_level(df: pd.DataFrame, pred_col: str, budgets: pd.DataFrame) -> pd.DataFrame:
-    g = df.groupby(["team_id", "target_month"], as_index=False).agg(
-        actual=("spend_next", "sum"), predicted=(pred_col, "sum"), naive=("spend", "sum"))
-    g = g.rename(columns={"target_month": "month"})
+def _horizon_frame(p: pd.DataFrame, h: int) -> pd.DataFrame:
+    """Panel rows with the spend `h` months after the feature month as target `y`; employees who have adopted by then."""
+    d = p.copy()
+    d["y"] = d.groupby("employee_id")["spend"].shift(-h)
+    d["target_month"] = d["month"].map(lambda m: _add_months(m, h))
+    d["after_launch"] = (d["target_month"] >= LIBRARY_LAUNCH).astype(float)
+    d["horizon"] = h
+    return d[d["months_since_adoption"] + h - 1 > -1]
+
+
+def _team_level(df: pd.DataFrame, pred, budgets: pd.DataFrame) -> pd.DataFrame:
+    g = df.assign(pred=pred).groupby(["team_id", "target_month", "horizon"], as_index=False).agg(
+        actual=("y", "sum"), predicted=("pred", "sum")).rename(columns={"target_month": "month"})
     return g.merge(budgets, on=["team_id", "month"], how="left")
 
 
-def _scores(t: pd.DataFrame, col: str) -> dict:
-    over_true, over_pred = t["actual"] > t["budget_usd"], t[col] > t["budget_usd"]
-    return dict(MAE=float(np.abs(t["actual"] - t[col]).mean()),
-                MAPE=float((np.abs(t["actual"] - t[col]) / t["actual"]).mean()),
-                R2=float(r2_score(t["actual"], t[col])), overrun_correct=float((over_true == over_pred).mean()))
+def _scores(t: pd.DataFrame) -> dict:
+    """MAPE and bias (signed: + means the forecast is too high) on team-month rows."""
+    return dict(MAPE=float((np.abs(t["actual"] - t["predicted"]) / t["actual"]).mean()),
+                bias=float((t["predicted"].sum() - t["actual"].sum()) / t["actual"].sum()))
 
 
 def _forecast() -> Forecast:
     D = load()
     p = build_panel(D)
     feats = _reg_features(p)
-    train, test, final = _split(p)
     bud = D["budgets"]
-    # keep only employees who have adopted by the end of the target month (known from the profile table)
-    in_scope = lambda d: d[d["months_since_adoption"] > -1]
-    tr, te = in_scope(train), in_scope(test)
-    fitted, cand = {}, {}
+    frames = {h: _horizon_frame(p, h) for h in HORIZONS}
+    labelled = {h: f[f["y"].notna()] for h, f in frames.items()}
+    tr = {h: f[f["target_month"].between(*TRAIN_TARGETS)] for h, f in labelled.items()}
+    te = {h: f[f["target_month"].between(*TEST_TARGETS)] for h, f in labelled.items()}
+    fitted, cand, tests = {}, {}, {}
     for kind in ("Ridge (log spend)", "Gradient boosting"):
-        m, s = _fit_reg(kind, tr[feats], tr["spend_next"].values)
-        t = _team_level(te.assign(pred=_predict_reg(m, s, te[feats])), "pred", bud)
-        fitted[kind], cand[kind] = (m, s), float(np.abs(t["actual"] - t["predicted"]).mean())
+        fitted[kind] = {h: _fit_reg(kind, tr[h][feats], tr[h]["y"].values) for h in HORIZONS}
+        tests[kind] = pd.concat([_team_level(te[h], _predict_reg(*fitted[kind][h], te[h][feats]), bud)
+                                 for h in HORIZONS])
+        cand[kind] = float(np.abs(tests[kind]["actual"] - tests[kind]["predicted"]).mean())
     best = min(cand, key=cand.get)
-    m, s = fitted[best]
+    test = tests[best]
 
-    tp = _team_level(te.assign(pred=_predict_reg(m, s, te[feats])), "pred", bud)
-    metrics = {**_scores(tp, "predicted"), **{f"naive_{k}": v for k, v in _scores(tp, "naive").items()}}
-    rel = (tp["actual"] / tp["predicted"] - 1)
-    lo_q, hi_q = float(rel.quantile(0.10)), float(rel.quantile(0.90))
-
-    # predictions over the training months too (in-sample), so the chart shows the whole fitted line
-    allm = in_scope(p[p["target_month"].between(TRAIN_TARGETS[0], TEST_TARGETS[1])])
-    tm = _team_level(allm.assign(pred=_predict_reg(m, s, allm[feats])), "pred", bud)
-    tm["is_test"] = tm["month"] >= TEST_TARGETS[0]
-    tm["lo"], tm["hi"] = tm["predicted"] * (1 + lo_q), tm["predicted"] * (1 + hi_q)
-
-    # final refit on all months with a target, forecast December
-    full = in_scope(p[p["target_month"].between(TRAIN_TARGETS[0], TEST_TARGETS[1])])
-    mf, sf = _fit_reg(best, full[feats], full["spend_next"].values)
-    fin = final.assign(pred=_predict_reg(mf, sf, final[feats]))
-    dec = fin.groupby("team_id", as_index=False).agg(forecast=("pred", "sum"))
-    dec["lo"], dec["hi"] = dec["forecast"] * (1 + lo_q), dec["forecast"] * (1 + hi_q)
-    dec["budget"] = dec["team_id"].map(bud[bud["month"] == _prev_month(FORECAST_TARGET)].set_index("team_id")["budget_usd"])
-    dec["vs_budget"] = dec["forecast"] / dec["budget"] - 1
-    dec["over_budget"] = dec["forecast"] > dec["budget"]
-    coefs = None
-    if best.startswith("Ridge"):
-        coefs = pd.Series(m[-1].coef_, index=feats)
-    return Forecast(best, cand, metrics, tm, dec, (lo_q, hi_q), coefs)
+    # final refit on every labelled month, forecast the next 3 months from the last month's features
+    last_bud = bud.sort_values("month").groupby("team_id")["budget_usd"].last()
+    rows = []
+    for h in HORIZONS:
+        full = labelled[h]
+        mf, sf = _fit_reg(best, full[feats], full["y"].values)
+        fin = frames[h][frames[h]["month"] == LAST_MONTH]
+        g = fin.assign(pred=_predict_reg(mf, sf, fin[feats])).groupby("team_id", as_index=False).agg(forecast=("pred", "sum"))
+        g["month"], g["horizon"] = _add_months(LAST_MONTH, h), h
+        rows.append(g)
+    fut = pd.concat(rows, ignore_index=True)
+    fut["budget"] = fut["team_id"].map(last_bud)
+    fut["vs_budget"] = fut["forecast"] / fut["budget"] - 1
+    fut["over_budget"] = fut["forecast"] > fut["budget"]
+    return Forecast(best, cand, _scores(test), test, fut)
 
 
 @st.cache_data(show_spinner="Training spend forecast…")
 def spend_forecast() -> Forecast:
     return _forecast()
+
+
+def forecast_scores(fc: Forecast, team_ids) -> dict:
+    """Test-month MAPE and bias of the spend forecast, restricted to some teams (team-month level)."""
+    t = fc.test[fc.test["team_id"].isin(team_ids)]
+    return _scores(t) if len(t) > 2 else {}
+
+
+def group_forecast(fc: Forecast, team_ids) -> pd.DataFrame:
+    """Forecast summed from team level to (department, region): forecast, p10-p90 band, budget, per future month.
+
+    The band is the 10th-90th percentile of the relative test errors of those groups, per horizon (it widens with it).
+    """
+    tm = load()["teams"][["team_id", "program", "region"]]
+    tm = tm[tm["team_id"].isin(team_ids)]
+    t = fc.test.merge(tm, on="team_id").groupby(["program", "region", "month", "horizon"], as_index=False)[
+        ["actual", "predicted"]].sum()
+    q = (t["actual"] / t["predicted"] - 1).groupby(t["horizon"]).quantile([0.10, 0.90]).unstack()
+    g = fc.future.merge(tm, on="team_id").groupby(["program", "region", "month", "horizon"], as_index=False)[
+        ["forecast", "budget"]].sum()
+    g["lo"] = g["forecast"] * (1 + g["horizon"].map(q[0.10]))
+    g["hi"] = g["forecast"] * (1 + g["horizon"].map(q[0.90]))
+    g["over_budget"] = g["forecast"] > g["budget"]
+    return g
 
 
 # ----------------------------------------------------------------------------
@@ -363,9 +399,3 @@ def _waste_risk() -> WasteRisk:
 def waste_risk() -> WasteRisk:
     return _waste_risk()
 
-
-def forecast_scores(fc: Forecast, team_ids) -> dict:
-    """Test-month error measurements of the spend forecast, restricted to some teams (team-month level)."""
-    t = fc.team_months
-    t = t[t["is_test"] & t["team_id"].isin(team_ids)]
-    return _scores(t, "predicted") if len(t) > 2 else {}

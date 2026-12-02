@@ -305,28 +305,11 @@ st.dataframe(
 ct.section("04", "Waste risk next month", "Who is likely to have high avoidable spend next month?")
 wr = waste_risk()
 risk = wr.scores[(wr.scores["role"] == role) & wr.scores["region"].isin(regions)].sort_values("risk", ascending=False)
-mt = wr.metrics
-ck, cm = st.columns([3, 2], gap="large")
+ck, _ = st.columns([1, 3])
 with ck:
-    ct.kpi_row([
-        ct.Kpi("High risk next month", f"{int(risk['high_risk'].sum())}",
-               f"{pct(risk['high_risk'].mean() if len(risk) else 0)} of {len(risk)} employees",
-               delta_kind="bad" if risk["high_risk"].sum() else "neutral", tone="dark"),
-        ct.Kpi("ROC AUC", f"{mt['AUC']:.2f}", delta_kind="neutral"),
-        ct.Kpi("Precision", pct(mt["precision"]), delta_kind="neutral"),
-        ct.Kpi("Recall", pct(mt["recall"]), delta_kind="neutral"),
-        ct.Kpi("F1", f"{mt['F1']:.2f}", delta_kind="neutral"),
-    ])
-with cm:
-    cmx = wr.confusion
-    fig = go.Figure(go.Heatmap(
-        z=cmx, x=["Not high", "High"], y=["Not high", "High"], xgap=3, ygap=3, showscale=False,
-        colorscale=[[0, ct.WHITE], [1, ct.GREEN_FILL]], text=cmx, texttemplate="%{text}", textfont=dict(size=15),
-        hovertemplate="Actual %{y}, predicted %{x}: %{z}<extra></extra>"))
-    fig.update_yaxes(title="Actual", autorange="reversed", gridcolor=ct.BG)
-    fig.update_xaxes(title="Predicted", gridcolor=ct.BG)
-    fig.update_layout(title="Confusion matrix (test months)", margin=dict(t=50, b=10, l=8, r=8))
-    st.plotly_chart(ct.style_fig(fig, 240), width="stretch")
+    ct.kpi_row([ct.Kpi("High risk next month", f"{int(risk['high_risk'].sum())}",
+                       f"{pct(risk['high_risk'].mean() if len(risk) else 0)} of {len(risk)} employees",
+                       delta_kind="bad" if risk["high_risk"].sum() else "neutral", tone="dark")])
 
 c1, c2 = st.columns([3, 2], gap="large")
 with c1:

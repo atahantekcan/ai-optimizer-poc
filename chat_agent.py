@@ -9,7 +9,7 @@ import json
 import numpy as np
 import pandas as pd
 
-from predictive import FORECAST_TARGET, spend_forecast, waste_risk
+from predictive import FORECAST_MONTHS, spend_forecast, waste_risk
 from segments import employee_segments
 from data_layer import (OUTCOME_METRICS, driver_correlations, employee_features, hands_on_hours, load,
                         process_opportunity, waste_breakdown)
@@ -57,9 +57,9 @@ multiplier), job_title, region (APAC, Americas, EMEA), months_in_position, month
 users" (most spend, high agent use), "Seasoned & efficient" (long tenure, cheap, best value per $), "Newcomers needing \
 enablement" (short tenure, rarely trained, oversized models), "Overstretched" (47+ weekly hours, many retries). Use \
 group_by/filter "segment".
-- Spend forecast: predicted token spend per team for Dec 2026 (next month), built from each employee's last two months \
-of behaviour and profile, compared with the team budget. "Over budget" = forecast above budget; vs_budget is the % gap. \
-The p10-p90 band comes from the model's errors on held-out months.
+- Spend forecast: predicted token spend per team for the next 3 months (Dec 2026 - Feb 2027), built from each \
+employee's last two months of behaviour and profile, compared with the flat monthly team budget. vs_budget = the \
+3-month forecast vs 3 x budget (% gap); over_budget = at least one forecast month above budget.
 - Waste risk (watch list): probability that an employee's avoidable-spend share next month (oversized models + runaway \
 agents + retries, divided by spend) lands in the top quartile. high_risk = probability above the model's decision \
 threshold. Employees on the list are candidates for AI training, shared templates or a workload review.
@@ -104,7 +104,7 @@ TOOLS = [
          "role": {"type": "string", "description": "Optional: Sales, Value Engineering or Deployment Engineering"},
          "limit": {"type": "integer"}}}},
     {"name": "predictions",
-     "description": "Model predictions for next month (2026-12): 'spend_forecast' = forecast spend vs budget per team "
+     "description": "Model predictions for next month(s): 'spend_forecast' = 3-month forecast spend vs budget per team "
                     "(sorted by overrun); 'waste_risk' = employees ranked by probability of high avoidable spend "
                     "(the watch list, with segment and training status). Optional filters; up to 40 rows.",
      "input_schema": {"type": "object", "properties": {
@@ -222,11 +222,16 @@ def run_tool(data: Data, name: str, args: dict):
     if name == "predictions":
         teams = D["teams"][["team_id", "role", "program", "region"]]
         if args["what"] == "spend_forecast":
-            d = spend_forecast().december.merge(teams, on="team_id")
-            d = d.rename(columns={"forecast": "forecast_usd", "budget": "budget_usd", "lo": "p10_usd", "hi": "p90_usd"})
-            d["month"] = FORECAST_TARGET
-            cols = ["team_id", "program", "role", "region", "month", "forecast_usd", "p10_usd", "p90_usd", "budget_usd",
-                    "vs_budget", "over_budget"]
+            fu = spend_forecast().future
+            d = fu.pivot(index="team_id", columns="month", values="forecast")
+            d.columns = [f"forecast_{c}_usd" for c in d.columns]
+            d["budget_usd_per_month"] = fu.groupby("team_id")["budget"].first()
+            d["vs_budget"] = fu.groupby("team_id")["forecast"].sum() / (3 * d["budget_usd_per_month"]) - 1
+            d["months_over_budget"] = fu.groupby("team_id")["over_budget"].sum()
+            d["over_budget"] = d["months_over_budget"] > 0
+            d = d.reset_index().merge(teams, on="team_id")
+            cols = ["team_id", "program", "role", "region", *[c for c in d.columns if c.startswith("forecast_")],
+                    "budget_usd_per_month", "vs_budget", "months_over_budget", "over_budget"]
             sort = "vs_budget"
         elif args["what"] == "waste_risk":
             d = waste_risk().scores.drop(columns=["role", "region"]).merge(teams, on="team_id")
