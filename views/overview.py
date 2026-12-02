@@ -10,6 +10,7 @@ import theme as ct
 from data_layer import (cost_efficiency_by_month, driver_correlations, employee_features, load,
                         monthly_time_per_task, pct, process_opportunity, usd, waste_breakdown)
 from kpis import adoption_cards, cost_cards
+from predictive import FORECAST_TARGET, forecast_scores, spend_forecast
 
 D = load()
 ev, teams, procs = D["events"], D["teams"], D["processes"]
@@ -212,5 +213,89 @@ else:
     ct.insight(f"Strongest relationship in this selection: <b>{row}</b> vs <b>{col.lower()}</b> "
                f"(r = <b>{r:+.2f}</b>). Time spent is hands-on hours "
                "(manual runs at full time, AI runs reduced by the time saving).")
+
+# ----------------------------------------------------------------------------
+# 04 · Spend forecast vs budget
+# ----------------------------------------------------------------------------
+ct.section("04", "Spend forecast vs budget", "Which teams will go over their token budget next month?")
+fc = spend_forecast()
+show_pred = st.toggle("Show predictions", value=True, key="show_pred")
+scope_ids = scope_teams["team_id"].tolist()
+act = ev.groupby(["team_id", "month"])["cost_usd"].sum().unstack(fill_value=0)
+last_m = act.columns[-1]
+ranked = act.reindex(scope_ids).fillna(0)[last_m].sort_values(ascending=False).index.tolist()
+pick_teams = st.multiselect("Teams in chart", ranked, default=ranked[:5])
+dec = fc.december[fc.december["team_id"].isin(scope_ids)]
+TEAM_LINES = [ct.BLACK, ct.GREEN, ct.GREY_MID, ct.GREY_DARK, ct.GREEN_FILL, ct.GREY_LIGHT]
+
+
+def _rgba(hex_, a):
+    h = hex_.lstrip("#")
+    return f"rgba({int(h[0:2], 16)},{int(h[2:4], 16)},{int(h[4:6], 16)},{a})"
+
+
+def forecast_chart():
+    fig = go.Figure()
+    tm = fc.team_months[fc.team_months["is_test"]]
+    bud_all = D["budgets"]
+    for i, tid in enumerate(pick_teams):
+        col = TEAM_LINES[i % len(TEAM_LINES)]
+        a = act.loc[tid]
+        fig.add_scatter(x=a.index, y=a.values, name=tid, mode="lines+markers", line=dict(color=col, width=3),
+                        marker=dict(size=6), legendgroup=tid, hovertemplate="$%{y:,.0f}<extra>" + tid + " actual</extra>")
+        b = bud_all[bud_all["team_id"] == tid].sort_values("month")
+        fig.add_scatter(x=b["month"], y=b["budget_usd"], mode="lines", line=dict(color=col, width=1.5, dash="dot"),
+                        legendgroup=tid, showlegend=False, hovertemplate="$%{y:,.0f}<extra>" + tid + " budget</extra>")
+        if not show_pred:
+            continue
+        t = tm[tm["team_id"] == tid].sort_values("month")
+        d = fc.december[fc.december["team_id"] == tid].iloc[0]
+        xs = list(t["month"]) + [FORECAST_TARGET]
+        pred, lo, hi = list(t["predicted"]) + [d["forecast"]], list(t["lo"]) + [d["lo"]], list(t["hi"]) + [d["hi"]]
+        fig.add_scatter(x=xs, y=hi, mode="lines", line=dict(width=0), legendgroup=tid, showlegend=False,
+                        hoverinfo="skip")
+        fig.add_scatter(x=xs, y=lo, mode="lines", line=dict(width=0), fill="tonexty", fillcolor=_rgba(col, 0.14),
+                        legendgroup=tid, showlegend=False, hoverinfo="skip")
+        fig.add_scatter(x=xs, y=pred, mode="lines+markers", line=dict(color=col, width=2, dash="dash"),
+                        marker=dict(size=6, symbol="circle-open"), legendgroup=tid, showlegend=False,
+                        hovertemplate="$%{y:,.0f}<extra>" + tid + " forecast</extra>")
+        if d["over_budget"]:
+            flagged = any(t_.name == "Forecast over budget" for t_ in fig.data)
+            fig.add_scatter(x=[FORECAST_TARGET], y=[d["forecast"]], mode="markers", name="Forecast over budget",
+                            marker=dict(color=ct.DANGER, size=12, symbol="diamond", line=dict(color=ct.WHITE, width=1.5)),
+                            legendgroup="over", showlegend=not flagged,
+                            hovertemplate="$%{y:,.0f}<extra>" + tid + " over budget</extra>")
+    fig.add_scatter(x=[None], y=[None], mode="lines", name="Budget", line=dict(color=ct.GREY_MID, width=1.5, dash="dot"))
+    if show_pred:
+        fig.add_scatter(x=[None], y=[None], mode="lines", name="Forecast", line=dict(color=ct.GREY_MID, width=2, dash="dash"))
+    fig.update_yaxes(tickprefix="$", tickformat=",.0f", rangemode="tozero")
+    fig.update_xaxes(range=[act.columns[0], FORECAST_TARGET if show_pred else last_m])
+    fig.update_layout(title="Monthly token spend, forecast and budget by team", margin=dict(t=60, b=80),
+                      legend=dict(orientation="h", y=-0.12, yanchor="top"))
+    return ct.style_fig(fig, 460)
+
+
+if not pick_teams:
+    st.info("Select at least one team.")
+elif show_pred:
+    sc = forecast_scores(fc, scope_ids)
+    cc, ck = st.columns([3, 1], gap="large")
+    with cc:
+        st.plotly_chart(forecast_chart(), width="stretch")
+    with ck:
+        if sc:
+            ct.kpi_row([ct.Kpi("MAE", usd(sc["MAE"]), delta_kind="neutral"),
+                        ct.Kpi("MAPE", pct(sc["MAPE"]), delta_kind="neutral"),
+                        ct.Kpi("R²", f"{sc['R2']:.2f}", delta_kind="neutral"),
+                        ct.Kpi("Budget calls correct", pct(sc["overrun_correct"]), delta_kind="neutral",
+                               tone="accent")])
+    tbl = dec.assign(vs=lambda d: d["vs_budget"] * 100).sort_values("vs", ascending=False)[
+        ["team_id", "forecast", "budget", "vs"]]
+    st.dataframe(tbl, hide_index=True, width="stretch", height=min(420, 38 + 35 * len(tbl)), column_config={
+        "team_id": "Team", "forecast": st.column_config.NumberColumn(f"Forecast {FORECAST_TARGET}", format="dollar"),
+        "budget": st.column_config.NumberColumn("Budget", format="dollar"),
+        "vs": st.column_config.NumberColumn("Forecast vs budget", format="%+.0f%%")})
+else:
+    st.plotly_chart(forecast_chart(), width="stretch")
 
 ct.footnote()

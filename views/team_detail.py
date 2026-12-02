@@ -12,6 +12,7 @@ from data_layer import (ADOPTION_BANDS, HIGH_ADOPTION_FROM, NOT_ADOPTED_BELOW, c
                         process_opportunity, step_summary, usd, waste_breakdown)
 from kpis import adoption_cards, cost_cards
 from did_view import did_charts, did_team
+from predictive import waste_risk
 from segments import SEGMENTS, SEGMENT_INFO, employee_segments
 
 D = load()
@@ -297,6 +298,65 @@ st.dataframe(
         "timestamp": st.column_config.DatetimeColumn("Date", format="D MMM YYYY", width=100),
     },
 )
+
+# ----------------------------------------------------------------------------
+# 04 · Waste risk next month
+# ----------------------------------------------------------------------------
+ct.section("04", "Waste risk next month", "Who is likely to have high avoidable spend next month?")
+wr = waste_risk()
+risk = wr.scores[(wr.scores["role"] == role) & wr.scores["region"].isin(regions)].sort_values("risk", ascending=False)
+mt = wr.metrics
+ck, cm = st.columns([3, 2], gap="large")
+with ck:
+    ct.kpi_row([
+        ct.Kpi("High risk next month", f"{int(risk['high_risk'].sum())}",
+               f"{pct(risk['high_risk'].mean() if len(risk) else 0)} of {len(risk)} employees",
+               delta_kind="bad" if risk["high_risk"].sum() else "neutral", tone="dark"),
+        ct.Kpi("ROC AUC", f"{mt['AUC']:.2f}", delta_kind="neutral"),
+        ct.Kpi("Precision", pct(mt["precision"]), delta_kind="neutral"),
+        ct.Kpi("Recall", pct(mt["recall"]), delta_kind="neutral"),
+        ct.Kpi("F1", f"{mt['F1']:.2f}", delta_kind="neutral"),
+    ])
+with cm:
+    cmx = wr.confusion
+    fig = go.Figure(go.Heatmap(
+        z=cmx, x=["Not high", "High"], y=["Not high", "High"], xgap=3, ygap=3, showscale=False,
+        colorscale=[[0, ct.WHITE], [1, ct.GREEN_FILL]], text=cmx, texttemplate="%{text}", textfont=dict(size=15),
+        hovertemplate="Actual %{y}, predicted %{x}: %{z}<extra></extra>"))
+    fig.update_yaxes(title="Actual", autorange="reversed", gridcolor=ct.BG)
+    fig.update_xaxes(title="Predicted", gridcolor=ct.BG)
+    fig.update_layout(title="Confusion matrix (test months)", margin=dict(t=50, b=10, l=8, r=8))
+    st.plotly_chart(ct.style_fig(fig, 240), width="stretch")
+
+c1, c2 = st.columns([3, 2], gap="large")
+with c1:
+    top = risk.head(15).iloc[::-1]
+    fig = px.bar(top, x="risk", y="employee_name", color="segment", orientation="h", color_discrete_map=ct.SEGMENT_COLORS,
+                 category_orders={"segment": SEGMENTS}, title="Top 15 employees by predicted waste risk",
+                 labels={"risk": "Predicted risk", "employee_name": "", "segment": ""},
+                 hover_data={"job_title": True, "region": True, "avoidable_now": ":.0%", "risk": ":.0%"})
+    fig.update_xaxes(tickformat=".0%", range=[0, 1])
+    fig.update_yaxes(gridcolor=ct.BG)
+    fig.update_layout(bargap=0.35, legend=dict(y=-0.14, yanchor="top"), margin=dict(t=60, b=70))
+    st.plotly_chart(ct.style_fig(fig, 150 + 26 * len(top)), width="stretch")
+with c2:
+    dr = wr.drivers.reindex(wr.drivers.abs().sort_values(ascending=False).index).head(10).iloc[::-1]
+    fig = go.Figure(go.Bar(x=dr.values, y=dr.index, orientation="h",
+                           marker_color=[ct.GREEN if v > 0 else ct.GREY_MID for v in dr.values],
+                           hovertemplate="%{y}: %{x:+.3f}<extra></extra>"))
+    fig.update_xaxes(title=wr.driver_kind, zeroline=True,
+                     zerolinecolor=ct.GREY_LIGHT)
+    fig.update_yaxes(gridcolor=ct.BG)
+    fig.update_layout(title="What moves risk most", margin=dict(t=60, b=40))
+    st.plotly_chart(ct.style_fig(fig, 150 + 26 * 15), width="stretch")
+
+if len(risk):
+    st.dataframe(risk.head(15)[["employee_name", "job_title", "segment", "region", "risk", "avoidable_now", "spend"]],
+                 hide_index=True, width="stretch", column_config={
+                     "employee_name": "Employee", "job_title": "Title", "segment": "Segment", "region": "Region",
+                     "risk": st.column_config.ProgressColumn("Risk next month", format="percent", min_value=0, max_value=1),
+                     "avoidable_now": st.column_config.NumberColumn("Avoidable share now", format="percent"),
+                     "spend": st.column_config.NumberColumn("Spend now", format="dollar")})
 
 # ----------------------------------------------------------------------------
 # Recommended actions (difference-in-differences)

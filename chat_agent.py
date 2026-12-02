@@ -9,6 +9,7 @@ import json
 import numpy as np
 import pandas as pd
 
+from predictive import FORECAST_TARGET, spend_forecast, waste_risk
 from segments import employee_segments
 from data_layer import (OUTCOME_METRICS, driver_correlations, employee_features, hands_on_hours, load,
                         process_opportunity, waste_breakdown)
@@ -56,9 +57,16 @@ multiplier), job_title, region (APAC, Americas, EMEA), months_in_position, month
 users" (most spend, high agent use), "Seasoned & efficient" (long tenure, cheap, best value per $), "Newcomers needing \
 enablement" (short tenure, rarely trained, oversized models), "Overstretched" (47+ weekly hours, many retries). Use \
 group_by/filter "segment".
+- Spend forecast: predicted token spend per team for Dec 2026 (next month), built from each employee's last two months \
+of behaviour and profile, compared with the team budget. "Over budget" = forecast above budget; vs_budget is the % gap. \
+The p10-p90 band comes from the model's errors on held-out months.
+- Waste risk (watch list): probability that an employee's avoidable-spend share next month (oversized models + runaway \
+agents + retries, divided by spend) lands in the top quartile. high_risk = probability above the model's decision \
+threshold. Employees on the list are candidates for AI training, shared templates or a workload review.
 
 TOOLS: use query_usage for cost/requests, query_workload for volume/time/adoption, process_opportunities for the \
-agent-adoption ranking, driver_correlations for user-characteristic relationships. Prefer one precise query over many."""
+agent-adoption ranking, driver_correlations for user-characteristic relationships, predictions for next-month budget overruns and the \
+waste-risk watch list ("which teams will go over budget?", "who should get AI training first?"). Prefer one precise query over many."""
 
 TOOLS = [
     {"name": "query_usage",
@@ -95,6 +103,17 @@ TOOLS = [
      "input_schema": {"type": "object", "properties": {
          "role": {"type": "string", "description": "Optional: Sales, Value Engineering or Deployment Engineering"},
          "limit": {"type": "integer"}}}},
+    {"name": "predictions",
+     "description": "Model predictions for next month (2026-12): 'spend_forecast' = forecast spend vs budget per team "
+                    "(sorted by overrun); 'waste_risk' = employees ranked by probability of high avoidable spend "
+                    "(the watch list, with segment and training status). Optional filters; up to 40 rows.",
+     "input_schema": {"type": "object", "properties": {
+         "what": {"type": "string", "enum": ["spend_forecast", "waste_risk"]},
+         "role": {"type": "string", "description": "Sales, Value Engineering or Deployment Engineering"},
+         "region": {"type": "string", "description": "APAC, Americas or EMEA"},
+         "only_flagged": {"type": "boolean", "description": "spend_forecast: only teams forecast over budget; "
+                                                            "waste_risk: only high-risk employees"},
+         "limit": {"type": "integer"}}, "required": ["what"]}},
     {"name": "driver_correlations",
      "description": "Pearson correlations between user characteristics (seniority, tech savviness, activity, tenure, "
                     "agent share, team, region) and cost and hands-on hours. Optional role filter.",
@@ -200,6 +219,32 @@ def run_tool(data: Data, name: str, args: dict):
         c = driver_correlations(d)
         return {"n_employees": len(d), "outcomes": list(OUTCOME_METRICS.values()),
                 "correlations": json.loads(c.round(2).to_json(orient="index"))}
+    if name == "predictions":
+        teams = D["teams"][["team_id", "role", "program", "region"]]
+        if args["what"] == "spend_forecast":
+            d = spend_forecast().december.merge(teams, on="team_id")
+            d = d.rename(columns={"forecast": "forecast_usd", "budget": "budget_usd", "lo": "p10_usd", "hi": "p90_usd"})
+            d["month"] = FORECAST_TARGET
+            cols = ["team_id", "program", "role", "region", "month", "forecast_usd", "p10_usd", "p90_usd", "budget_usd",
+                    "vs_budget", "over_budget"]
+            sort = "vs_budget"
+        elif args["what"] == "waste_risk":
+            d = waste_risk().scores.drop(columns=["role", "region"]).merge(teams, on="team_id")
+            d = d.merge(D["employees"][["employee_id", "received_ai_training"]], on="employee_id")
+            d = d.rename(columns={"risk": "risk_probability", "avoidable_now": "avoidable_share_now",
+                                  "spend": "spend_last_month_usd"})
+            cols = ["employee_name", "job_title", "program", "role", "region", "team_id", "segment",
+                    "received_ai_training", "risk_probability", "high_risk", "avoidable_share_now",
+                    "spend_last_month_usd"]
+            sort = "risk_probability"
+        else:
+            raise ValueError("what must be spend_forecast or waste_risk")
+        d = d[(d["role"] == args["role"]) if args.get("role") else slice(None)]
+        if args.get("region"):
+            d = d[d["region"] == args["region"]]
+        if args.get("only_flagged"):
+            d = d[d["over_budget" if args["what"] == "spend_forecast" else "high_risk"]]
+        return _out(d[cols], sort, args.get("limit"))
     raise ValueError(f"unknown tool {name}")
 
 
