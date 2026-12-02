@@ -217,7 +217,9 @@ else:
 # ----------------------------------------------------------------------------
 # 04 · Spend forecast vs budget
 # ----------------------------------------------------------------------------
-ct.section("04", "Spend forecast vs budget", "Which teams will go over their token budget next month?")
+ct.section("04", "Spend forecast vs budget")
+st.markdown('<div class="cel-block-sub" style="margin-top:-.5rem">Which teams will go over their token budget next month?</div>',
+            unsafe_allow_html=True)
 fc = spend_forecast()
 fc_progs = [ct.PROGRAM_OF_ROLE[r] for r in roles_sel]
 cf1, cf2, cf3 = st.columns([1, 2, 2], gap="large")
@@ -297,7 +299,8 @@ else:
         with ck:
             if sc:
                 ct.kpi_row([ct.Kpi("MAPE", pct(sc["MAPE"], 1), delta_kind="neutral"),
-                            ct.Kpi("Bias", f"{sc['bias'] * 100:+.1f}%", delta_kind="neutral")])
+                            ct.Kpi("Bias", f"{sc['bias'] * 100:+.1f}%", delta_kind="neutral")],
+                        style="grid-template-columns:1fr;grid-template-rows:1fr 1fr;height:480px;margin-bottom:0")
         fu = fc.future[fc.future["team_id"].isin(scope_ids)]
         tbl = fu.pivot(index="team_id", columns="month", values="forecast")
         tbl.columns = [f"f_{c}" for c in tbl.columns]

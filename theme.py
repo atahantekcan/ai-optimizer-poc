@@ -270,7 +270,7 @@ class Kpi:
     delta_kind: str = "auto"    # auto | good | bad | neutral
 
 
-def kpi_row(kpis):
+def kpi_row(kpis, style: str = ""):
     cards = []
     for k in kpis:
         kind = k.delta_kind
@@ -284,7 +284,7 @@ def kpi_row(kpis):
         cls = {"default": "", "dark": " dark", "accent": " accent"}[k.tone]
         d = f'<div class="d {kind}">{k.delta}</div>' if k.delta else ""
         cards.append(f'<div class="cel-kpi{cls}"><div class="l">{k.label}</div><div class="v">{k.value}</div>{d}</div>')
-    st.markdown(f'<div class="cel-kpis">{"".join(cards)}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="cel-kpis" style="{style}">{"".join(cards)}</div>', unsafe_allow_html=True)
 
 
 def insight(html: str, warn: bool = False):
